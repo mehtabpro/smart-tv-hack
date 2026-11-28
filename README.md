@@ -1,5 +1,14 @@
 # fire-tv-cleanup
 
+> **This fork** ([smart-tv-hack](https://github.com/mehtabpro/smart-tv-hack)) is based on
+> [itsmeterrylin/fire-tv-cleanup](https://github.com/itsmeterrylin/fire-tv-cleanup). The launcher shows only
+> six tiles, all in the dock: **PlayStation** (switches to HDMI 1), Netflix, YouTube, Prime Video, Spotify
+> and TiviMate. Every other app is hidden (`allowed_apps` in
+> [`config.xml`](launcher/app/src/main/res/values/config.xml)); the Inputs and Settings buttons still work.
+> Run [`tools/make_dock_icons.py`](tools/make_dock_icons.py) before building to draw the PlayStation and
+> Spotify icons; TiviMate uses its own icon.
+
+
 **Your TV, minus the ads.** Debloat an Android TV, Google TV or Fire TV over ADB and give it a
 clean launcher with a macOS-style dock. Hand the prompt to Claude Code or any coding assistant,
 answer a few questions about which apps you use, and it does the rest on the real TV.

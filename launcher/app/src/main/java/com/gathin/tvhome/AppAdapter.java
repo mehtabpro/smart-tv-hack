@@ -11,6 +11,9 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.media.tv.TvContract;
+import android.media.tv.TvInputInfo;
+import android.media.tv.TvInputManager;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -50,6 +53,9 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         void onTileMenu(int position, View card);
     }
 
+    /** Pseudo package of the tile that switches to an HDMI port (config.xml, hdmi_tile_port). */
+    static final String HDMI_TILE = "input:hdmi1";
+
     // Optional square icons, drawn locally by tools/make_dock_icons.py and kept out of git (they are trademarked
     // logos). Looked up by name so the app builds without them; missing ones fall back to the app's own icon.
     private static final Map<String, String> DOCK_ICONS = new HashMap<>();
@@ -58,11 +64,18 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         DOCK_ICONS.put("com.netflix.ninja", "dock_netflix");
         DOCK_ICONS.put("com.amazon.firebat", "dock_prime");
         DOCK_ICONS.put("com.apple.airplay.amazon.airplay", "dock_airplay");
+        DOCK_ICONS.put("com.google.android.youtube.tv", "dock_youtube");
+        DOCK_ICONS.put("com.amazon.amazonvideo.livingroom", "dock_prime");
+        DOCK_ICONS.put("com.spotify.tv.android", "dock_spotify");
+        DOCK_ICONS.put(HDMI_TILE, "dock_playstation");
     }
 
     static final class Entry {
         final String label;
+        /** The app's launcher activity, or null for the HDMI tile. */
         final ComponentName component;
+        /** TV input the HDMI tile switches to, or null for an app. */
+        final String inputId;
         final String pkg;
         /** Square dock art, or null: then the app's own icon sits on a graphite tile. */
         final Drawable square;
@@ -72,9 +85,23 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         Entry(String label, ComponentName component, Drawable square, Drawable icon) {
             this.label = label;
             this.component = component;
+            this.inputId = null;
             this.pkg = component.getPackageName();
             this.square = square;
             this.icon = icon;
+        }
+
+        Entry(String label, String pkg, String inputId, Drawable square, Drawable icon) {
+            this.label = label;
+            this.component = null;
+            this.inputId = inputId;
+            this.pkg = pkg;
+            this.square = square;
+            this.icon = icon;
+        }
+
+        boolean isApp() {
+            return component != null;
         }
     }
 
@@ -84,13 +111,16 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
     private final Context ctx;
     private final TileListener listener;
     private static final String PREFS = "tvhome";
-    private static final String PREF_DOCK = "dock";
+    // Renamed from "dock" so a dock saved by an earlier build doesn't hide the new defaults.
+    private static final String PREF_DOCK = "dock_v2";
     private final int maxDock;
     private int dockCount;
     /** Pinned packages in dock order, including any that are not installed right now. */
     private final List<String> pinned = new ArrayList<>();
     /** Never shown as tiles (res/values/config.xml, hidden_apps). */
     private final Set<String> hidden;
+    /** When not empty, the only apps shown (res/values/config.xml, allowed_apps). */
+    private final Set<String> allowed;
     private final List<Entry> items = new ArrayList<>();
 
     AppAdapter(Context ctx, TileListener listener, int maxDock) {
@@ -102,6 +132,7 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
                 ? (saved.isEmpty() ? Collections.emptyList() : Arrays.asList(saved.split(",")))
                 : Arrays.asList(ctx.getResources().getStringArray(R.array.dock_apps)));
         this.hidden = new HashSet<>(Arrays.asList(ctx.getResources().getStringArray(R.array.hidden_apps)));
+        this.allowed = new HashSet<>(Arrays.asList(ctx.getResources().getStringArray(R.array.allowed_apps)));
     }
 
     void reload() {
@@ -114,6 +145,7 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
             if (ri.activityInfo == null) continue;
             String pkg = ri.activityInfo.packageName;
             if (pkg.equals(ctx.getPackageName()) || hidden.contains(pkg)) continue;
+            if (!allowed.isEmpty() && !allowed.contains(pkg)) continue;
             // One tile per app: skip extra launcher entries (AirPlay registers three).
             Intent main = pm.getLeanbackLaunchIntentForPackage(pkg);
             ComponentName mainComponent = main != null ? main.getComponent() : null;
@@ -127,6 +159,8 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
             fresh.add(new Entry(label, new ComponentName(pkg, ri.activityInfo.name),
                     square != 0 ? ctx.getDrawable(square) : null, icon));
         }
+        Entry hdmi = hdmiTile();
+        if (hdmi != null) fresh.add(hdmi);
         Collections.sort(fresh, (a, b) -> {
             int fa = pinned.indexOf(a.pkg), fb = pinned.indexOf(b.pkg);
             if (fa >= 0 || fb >= 0) {
@@ -142,6 +176,41 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         while (docked < items.size() && pinned.contains(items.get(docked).pkg)) docked++;
         dockCount = Math.min(docked, maxDock);
         notifyDataSetChanged();
+    }
+
+    /** The PlayStation tile, or null when it's turned off or the TV has no such HDMI port. */
+    private Entry hdmiTile() {
+        int port = ctx.getResources().getInteger(R.integer.hdmi_tile_port);
+        if (port <= 0) return null;
+        String id = findHdmiInput(ctx, port);
+        if (id == null) return null;
+        int square = ctx.getResources().getIdentifier(DOCK_ICONS.get(HDMI_TILE), "drawable", ctx.getPackageName());
+        return new Entry(ctx.getString(R.string.hdmi_tile_label), HDMI_TILE, id,
+                square != 0 ? ctx.getDrawable(square) : null, ctx.getDrawable(R.drawable.ic_input));
+    }
+
+    /**
+     * The input id of HDMI port {@code port}: hdmi_tile_input_id when set, else the HDMI port whose label carries
+     * that number ("HDMI 1"), else the port-th HDMI port in label order. Devices found over HDMI-CEC (a console
+     * listed under its port) are skipped so the tile always means the port itself.
+     */
+    static String findHdmiInput(Context ctx, int port) {
+        String override = ctx.getString(R.string.hdmi_tile_input_id).trim();
+        if (!override.isEmpty()) return override;
+        TvInputManager tim = (TvInputManager) ctx.getSystemService(Context.TV_INPUT_SERVICE);
+        if (tim == null) return null;
+        List<TvInputInfo> ports = new ArrayList<>();
+        for (TvInputInfo info : tim.getTvInputList()) {
+            if (info.isPassthroughInput() && info.getType() == TvInputInfo.TYPE_HDMI && info.getParentId() == null) {
+                ports.add(info);
+            }
+        }
+        Collections.sort(ports, (a, b) -> String.valueOf(a.loadLabel(ctx)).compareToIgnoreCase(String.valueOf(b.loadLabel(ctx))));
+        for (TvInputInfo info : ports) {
+            String digits = String.valueOf(info.loadLabel(ctx)).replaceAll("\\D+", " ").trim();
+            if (digits.equals(String.valueOf(port))) return info.getId();
+        }
+        return port <= ports.size() ? ports.get(port - 1).getId() : null;
     }
 
     // ---- dock editing ----------------------------------------------------------------------------
@@ -229,7 +298,11 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
     }
 
     private void launch(Entry e) {
-        Intent i = new Intent(Intent.ACTION_MAIN)
+        Intent i = !e.isApp()
+                ? new Intent(Intent.ACTION_VIEW)
+                        .setDataAndType(TvContract.buildChannelUriForPassthroughInput(e.inputId), "vnd.android.cursor.item/channel")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                : new Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
                 .setComponent(e.component)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
@@ -243,6 +316,11 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
     @Override
     public int getItemCount() {
         return items.size();
+    }
+
+    /** False for the HDMI tile, which has no App Info page. */
+    boolean isAppAt(int position) {
+        return position >= 0 && position < items.size() && items.get(position).isApp();
     }
 
     String labelAt(int position) {

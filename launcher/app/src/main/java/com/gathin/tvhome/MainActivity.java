@@ -464,8 +464,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 else Toast.makeText(this, R.string.dock_full, Toast.LENGTH_SHORT).show();
             });
         }
-        addInputRow(rows, popup, R.drawable.ic_info, getString(R.string.app_info), -1, () ->
-                open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg))));
+        if (adapter.isAppAt(position)) {
+            addInputRow(rows, popup, R.drawable.ic_info, getString(R.string.app_info), -1, () ->
+                    open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + pkg))));
+        }
 
         // Float the menu just above the tile, centred on it; the name tooltip steps aside while it's open.
         Rect r = new Rect(0, 0, card.getWidth(), card.getHeight());

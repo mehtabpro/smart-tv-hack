@@ -6,12 +6,29 @@
 <resources>
 
     <!-- Starting dock, in this order. After that the dock is edited on the TV (hold OK or press Menu on an app)
-         and saved on the device. Missing apps are skipped. -->
+         and saved on the device. Missing apps are skipped, so both the Fire TV and the Android/Google TV
+         package of an app can be listed. "input:hdmi1" is the PlayStation tile (see hdmi_tile_port). -->
     <string-array name="dock_apps">
-        <item>com.amazon.firetv.youtube</item>
+        <item>input:hdmi1</item>
+        <item>com.netflix.ninja</item>                    <!-- Netflix -->
+        <item>com.amazon.firetv.youtube</item>            <!-- YouTube (Fire TV) -->
+        <item>com.google.android.youtube.tv</item>        <!-- YouTube (Android / Google TV) -->
+        <item>com.amazon.firebat</item>                   <!-- Prime Video (Fire TV) -->
+        <item>com.amazon.amazonvideo.livingroom</item>    <!-- Prime Video (Android / Google TV) -->
+        <item>com.spotify.tv.android</item>               <!-- Spotify -->
+        <item>ar.tvplayer.tv</item>                       <!-- TiviMate -->
+    </string-array>
+
+    <!-- When this list is not empty, only these apps get tiles and every other installed app is left out.
+         Leave it empty to show all apps (minus hidden_apps). -->
+    <string-array name="allowed_apps">
         <item>com.netflix.ninja</item>
+        <item>com.amazon.firetv.youtube</item>
+        <item>com.google.android.youtube.tv</item>
         <item>com.amazon.firebat</item>
-        <item>com.apple.airplay.amazon.airplay</item>
+        <item>com.amazon.amazonvideo.livingroom</item>
+        <item>com.spotify.tv.android</item>
+        <item>ar.tvplayer.tv</item>
     </string-array>
 
     <!-- Apps never shown as tiles (e.g. the Live TV app, which the Inputs menu already covers). -->
@@ -23,9 +40,16 @@
         <item>com.amazon.bueller.music</item>
     </string-array>
 
+    <!-- PlayStation tile: the HDMI port it switches to. 0 removes the tile. The port is found by its label
+         ("HDMI 1"); if your TV labels ports differently, put the exact input id in hdmi_tile_input_id
+         (list them with: tools/tv.py 'dumpsys tv_input'). -->
+    <integer name="hdmi_tile_port">1</integer>
+    <string name="hdmi_tile_input_id" translatable="false"></string>
+    <string name="hdmi_tile_label" translatable="false">PlayStation</string>
+
     <!-- The TV's Live TV / tuner app, offered at the end of the Inputs menu. Leave empty to omit. -->
     <string name="live_tv_package" translatable="false">com.amazon.tv.livetv</string>
 
-    <!-- Tiles per row in the grid, and the most apps the dock can hold. -->
-    <integer name="columns">4</integer>
+    <!-- Tiles per row in the grid, and the most apps the dock can hold. 6 fits all six tiles in the dock. -->
+    <integer name="columns">6</integer>
 </resources>
