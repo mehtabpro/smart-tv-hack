@@ -18,7 +18,8 @@
         <item>com.esaba.downloader</item>                 <!-- Downloader (AFTVnews) -->
     </string-array>
 
-    <!-- When this list is not empty, only these apps get tiles and every other installed app is left out.
+    <!-- When this list is not empty, only these apps get tiles, plus any app you install yourself (see
+         show_installed_apps). Apps that came with the TV and aren't listed are left out.
          Leave it empty to show all apps (minus hidden_apps). -->
     <string-array name="allowed_apps">
         <item>com.netflix.ninja</item>
@@ -28,6 +29,11 @@
         <item>ar.tvplayer.tv</item>
         <item>com.esaba.downloader</item>
     </string-array>
+
+    <!-- true: every app you install yourself (Appstore, Downloader, an APK in apks/) gets a tile in the grid
+         below the dock, without editing this file. Press Down on the remote to reach it. false: only
+         allowed_apps. -->
+    <bool name="show_installed_apps">true</bool>
 
     <!-- Apps never shown as tiles (e.g. the Live TV app, which the Inputs menu already covers). -->
     <string-array name="hidden_apps">

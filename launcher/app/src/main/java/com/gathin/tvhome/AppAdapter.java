@@ -3,6 +3,7 @@ package com.gathin.tvhome;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
@@ -117,8 +118,10 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
     private final List<String> pinned = new ArrayList<>();
     /** Never shown as tiles (res/values/config.xml, hidden_apps). */
     private final Set<String> hidden;
-    /** When not empty, the only apps shown (res/values/config.xml, allowed_apps). */
+    /** When not empty, the only built-in apps shown (res/values/config.xml, allowed_apps). */
     private final Set<String> allowed;
+    /** Apps you installed yourself always get a tile (res/values/config.xml, show_installed_apps). */
+    private final boolean showInstalled;
     private final List<Entry> items = new ArrayList<>();
 
     AppAdapter(Context ctx, TileListener listener, int maxDock) {
@@ -131,6 +134,7 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
                 : Arrays.asList(ctx.getResources().getStringArray(R.array.dock_apps)));
         this.hidden = new HashSet<>(Arrays.asList(ctx.getResources().getStringArray(R.array.hidden_apps)));
         this.allowed = new HashSet<>(Arrays.asList(ctx.getResources().getStringArray(R.array.allowed_apps)));
+        this.showInstalled = ctx.getResources().getBoolean(R.bool.show_installed_apps);
     }
 
     void reload() {
@@ -143,7 +147,7 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
             if (ri.activityInfo == null) continue;
             String pkg = ri.activityInfo.packageName;
             if (pkg.equals(ctx.getPackageName()) || hidden.contains(pkg)) continue;
-            if (!allowed.isEmpty() && !allowed.contains(pkg)) continue;
+            if (!allowed.isEmpty() && !allowed.contains(pkg) && !(showInstalled && installedByUser(ri))) continue;
             // One tile per app: skip extra launcher entries (AirPlay registers three).
             Intent main = pm.getLeanbackLaunchIntentForPackage(pkg);
             ComponentName mainComponent = main != null ? main.getComponent() : null;
@@ -174,6 +178,15 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         while (docked < items.size() && pinned.contains(items.get(docked).pkg)) docked++;
         dockCount = Math.min(docked, maxDock);
         notifyDataSetChanged();
+    }
+
+    /**
+     * True for an app you installed (Appstore, Downloader or adb), false for one that came with the TV.
+     * Preinstalled apps that were later updated still count as built in.
+     */
+    private static boolean installedByUser(ResolveInfo ri) {
+        ApplicationInfo ai = ri.activityInfo.applicationInfo;
+        return ai != null && (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) == 0;
     }
 
     /** The PlayStation tile, or null when it's turned off or the TV has no such HDMI port. */

@@ -2,7 +2,8 @@
 
 **A Fire TV smart TV, minus the ads.** Debloat a Fire TV over ADB and give it a clean launcher with
 seven tiles in a macOS-style dock: **PlayStation** (switches to HDMI 1), Netflix, YouTube, Prime Video,
-Spotify, TiviMate and Downloader. Nothing else gets a tile.
+Spotify, TiviMate and Downloader. Apps you install later get a tile in a grid below the dock; the
+apps that came with the TV stay hidden.
 
 Based on [itsmeterrylin/fire-tv-cleanup](https://github.com/itsmeterrylin/fire-tv-cleanup) (itself a
 fork of [Gathin23/tv-vibehack](https://github.com/Gathin23/tv-vibehack)). This repo drops the Android
@@ -54,8 +55,12 @@ A small native home screen (`com.gathin.tvhome`):
   capsule label shows its name.
 - **PlayStation** switches the TV to HDMI 1. If the TV labels its ports differently, set
   `hdmi_tile_input_id` in `config.xml` (list the inputs with `tools/tv.py 'dumpsys tv_input'`).
-- Only the apps in `allowed_apps` get tiles. Apps that aren't installed are skipped. TiviMate comes
+- Only the apps in `allowed_apps` get dock tiles. Apps that aren't installed are skipped. TiviMate comes
   from `apks/tivimate.apk`, which the install script sideloads; Downloader comes from the Appstore.
+- Any app you install yourself (from the Appstore, an APK through Downloader, or `apks/`) gets a tile
+  in the grid below the dock automatically: press Down to reach it. No need to edit `config.xml` or
+  rebuild. To hide one, add its package to `hidden_apps`; to turn this off, set `show_installed_apps`
+  to `false`. To move one into the dock, unpin a dock app first (hold OK), then pin the new one.
 - Round buttons top right: **Inputs** (all HDMI ports and Live TV), **Wi-Fi** (signal bars, plus a
   warning when there is no internet) and **Settings**. Greeting, clock and date top left, set in
   [Open Sans](https://fonts.google.com/specimen/Open+Sans).
