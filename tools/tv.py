@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Minimal ADB-over-TCP client for an Android TV using adb_shell (no adb binary needed).
+"""Minimal ADB-over-TCP client for a Fire TV using adb_shell (no adb binary needed).
 
 Set TV_HOST to the TV's IP. Usage:
     tv.py --probe                      connect and print model / Android version

@@ -23,3 +23,5 @@ launcher/app/src/main/res/drawable-nodpi/dock_spotify.png
 launcher/app/src/main/res/drawable-nodpi/dock_playstation.png
 tools/assets/
 screenshots/
+# Sideloaded apps (TiviMate etc.): installed by launcher/build-and-install.sh, never committed
+apks/*.apk

@@ -64,8 +64,6 @@ public class AppAdapter extends RecyclerView.Adapter<AppAdapter.Holder> {
         DOCK_ICONS.put("com.netflix.ninja", "dock_netflix");
         DOCK_ICONS.put("com.amazon.firebat", "dock_prime");
         DOCK_ICONS.put("com.apple.airplay.amazon.airplay", "dock_airplay");
-        DOCK_ICONS.put("com.google.android.youtube.tv", "dock_youtube");
-        DOCK_ICONS.put("com.amazon.amazonvideo.livingroom", "dock_prime");
         DOCK_ICONS.put("com.spotify.tv.android", "dock_spotify");
         DOCK_ICONS.put(HDMI_TILE, "dock_playstation");
     }

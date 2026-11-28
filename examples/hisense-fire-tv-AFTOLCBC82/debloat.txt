@@ -6,7 +6,7 @@
 #   com.amazon.ftvads.deeplinking, com.amazon.client.metrics, com.amazon.device.metrics,
 #   com.amazon.device.crashmanager
 # Undo everything:
-#   TV_HOST=<ip> tools/restore.sh examples/hisense-fire-tv-AFTOLCBC82/debloat.txt com.amazon.tv.launcher
+#   TV_HOST=<ip> tools/restore.sh examples/hisense-fire-tv-AFTOLCBC82/debloat.txt
 #   TV_HOST=<ip> tools/venv/bin/python -I tools/tv.py 'settings delete secure enabled_accessibility_services'
 # Ads
 com.amazon.hybridadidservice      # advertising ID used for ad targeting

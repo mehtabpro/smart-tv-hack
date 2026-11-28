@@ -8,7 +8,7 @@ Every brand ships different bloat. If you ran the prompt (or did it by hand) on 
 `examples/`, add it:
 
 1. Create `examples/<brand>-<model>/debloat.txt`. Copy the format from
-   `examples/xiaomi-mi-tv-4a/debloat.txt`: one package per line, grouped with a comment that says
+   `examples/hisense-fire-tv-AFTOLCBC82/debloat.txt`: one package per line, grouped with a comment that says
    what the group is, and a trailing comment on anything non-obvious ("re-enable for firmware
    updates", "needed for HDMI-CEC", etc.).
 2. Put the exact model name, Android version and firmware build in the header so people can tell
@@ -16,8 +16,8 @@ Every brand ships different bloat. If you ran the prompt (or did it by hand) on 
 3. Only list packages you have actually disabled and lived with for a few days. Note anything that
    broke and what you re-enabled.
 4. Add a row to `examples/README.md`.
-5. If your TV's Live TV app or stock launcher has a different package name, say so in the header;
-   `tools/restore.sh` and `launcher/build-and-install.sh` accept them as arguments.
+5. If your TV's Live TV app has a different package name, say so in the header and set
+   `live_tv_package` in `launcher/app/src/main/res/values/config.xml`.
 
 Never list packages to *uninstall*. Everything in this repo disables with `pm disable-user`, which
 is reversible from the TV's own settings if the tools are gone.
